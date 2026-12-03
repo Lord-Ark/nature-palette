@@ -223,7 +223,7 @@ for (const suspiciousName of [
   );
 }
 
-assert.strictEqual(
+assert.match(
   path.basename(
     uploadHelper.uploadFileToServer(
       {
@@ -233,9 +233,24 @@ assert.strictEqual(
       () => {}
     )
   ),
-  'metadata.csv',
-  'upload helper should strip client-supplied path segments from stored filenames'
+  /^metadata-[a-f0-9]{32}\.csv$/,
+  'upload helper should strip client paths and preserve the filename and extension'
 );
+
+const firstUploadPath = uploadHelper.uploadFileToServer(
+  { name: 'metadata.csv', mv: () => {} },
+  () => {}
+);
+const secondUploadPath = uploadHelper.uploadFileToServer(
+  { name: 'metadata.csv', mv: () => {} },
+  () => {}
+);
+assert.notStrictEqual(
+  firstUploadPath,
+  secondUploadPath,
+  'uploads with the same client filename should not overwrite one another'
+);
+assert.strictEqual(path.extname(firstUploadPath), '.csv');
 
 (async () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nature-palette-file-mv-'));
