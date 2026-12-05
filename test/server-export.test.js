@@ -5,6 +5,7 @@ const path = require('path');
 const Module = require('module');
 const fileFactory = require('../lib/fileFactory');
 const isEligibleRequest = require('../lib/isEligibleRequest');
+const memHandler = require('../lib/memHandler');
 const tempFileHandler = require('../lib/tempFileHandler');
 const { parseFileName, uriDecodeFileName } = require('../lib/utilities');
 const uploadHelper = require('../helpers/uploadHelper');
@@ -12,6 +13,17 @@ const uploadHelper = require('../helpers/uploadHelper');
 const repoDir = path.resolve(__dirname, '..');
 const serverSource = fs.readFileSync(path.join(repoDir, 'server.js'), 'utf8');
 const wwwSource = fs.readFileSync(path.join(repoDir, 'bin/www'), 'utf8');
+
+const memoryUploadHandler = memHandler({}, 'dataset', 'sample.csv');
+memoryUploadHandler.dataHandler(Buffer.from('value'));
+memoryUploadHandler.complete();
+const expectedUploadHash = '2063c1608d6e0baf80249c42e2be5804';
+assert.strictEqual(memoryUploadHandler.getHash(), expectedUploadHash);
+assert.strictEqual(
+  memoryUploadHandler.getHash(),
+  expectedUploadHash,
+  'memory upload checksums should be stable across repeated reads'
+);
 
 assert.match(
   serverSource,
@@ -631,6 +643,14 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const uploadHandler = tempFileHandler({ tempFileDir: os.tmpdir() }, 'dataset', 'sample.csv');
   uploadHandler.dataHandler(Buffer.from('value'));
   uploadHandler.complete();
+
+  const expectedHash = '2063c1608d6e0baf80249c42e2be5804';
+  assert.strictEqual(uploadHandler.getHash(), expectedHash);
+  assert.strictEqual(
+    uploadHandler.getHash(),
+    expectedHash,
+    'temporary-file upload checksums should be stable across repeated reads'
+  );
 
   const tempFilePath = uploadHandler.getFilePath();
   await wait(50);
