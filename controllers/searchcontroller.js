@@ -8,6 +8,7 @@ var mongoose = require('mongoose');
 var { PolyUtil } = require("node-geometry-library");
 const uuidv1 = require('uuid/v1');
 var zipHelper = require('../helpers/zipHelper');
+var requestHelper = require('../helpers/requestHelper');
 
 const { Parser } = require('json2csv');
 
@@ -436,7 +437,10 @@ function QueryMakerForMapCoordinates(southwestlat, northeastlat, southwestlng, n
 exports.downloadResults = function (req, res, next) {
   //console.log(req.body);
   var rand = uuidv1();
-  var metaDataIdsList = JSON.parse(req.body.ids);
+  var metaDataIdsList = requestHelper.parseJsonArray(req.body.ids);
+  if (!metaDataIdsList) {
+    return res.status(400).send('Invalid search result selection');
+  }
 
   MetaDataInformationModel.find({ _id: { $in: metaDataIdsList } }, async function (err, metaDatas) {
     if (err) {

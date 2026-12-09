@@ -9,6 +9,7 @@ const memHandler = require('../lib/memHandler');
 const tempFileHandler = require('../lib/tempFileHandler');
 const { parseFileName, uriDecodeFileName } = require('../lib/utilities');
 const uploadHelper = require('../helpers/uploadHelper');
+const { parseJsonArray } = require('../helpers/requestHelper');
 
 const repoDir = path.resolve(__dirname, '..');
 const serverSource = fs.readFileSync(path.join(repoDir, 'server.js'), 'utf8');
@@ -18,6 +19,19 @@ const memoryUploadHandler = memHandler({}, 'dataset', 'sample.csv');
 memoryUploadHandler.dataHandler(Buffer.from('value'));
 memoryUploadHandler.complete();
 const expectedUploadHash = '2063c1608d6e0baf80249c42e2be5804';
+
+assert.deepStrictEqual(
+  parseJsonArray('["first-id","second-id"]'),
+  ['first-id', 'second-id'],
+  'search result selections should parse valid JSON arrays'
+);
+for (const invalidSelection of [undefined, '', '{"id":"first-id"}', '[invalid']) {
+  assert.strictEqual(
+    parseJsonArray(invalidSelection),
+    null,
+    'malformed search result selections should be rejected safely'
+  );
+}
 assert.strictEqual(memoryUploadHandler.getHash(), expectedUploadHash);
 assert.strictEqual(
   memoryUploadHandler.getHash(),
