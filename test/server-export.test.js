@@ -106,7 +106,14 @@ assert.strictEqual(
   'multipart requests with a zero content-length should be skipped even with trailing whitespace'
 );
 
-for (const invalidContentLength of ['Infinity', '0x10', '1.5', 1.5]) {
+for (const invalidContentLength of [
+  'Infinity',
+  '0x10',
+  '1.5',
+  '9007199254740993',
+  1.5,
+  Number.MAX_SAFE_INTEGER + 1
+]) {
   assert.strictEqual(
     isEligibleRequest({
       method: 'POST',
