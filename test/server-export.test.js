@@ -7,7 +7,7 @@ const fileFactory = require('../lib/fileFactory');
 const isEligibleRequest = require('../lib/isEligibleRequest');
 const memHandler = require('../lib/memHandler');
 const tempFileHandler = require('../lib/tempFileHandler');
-const { parseFileName, uriDecodeFileName } = require('../lib/utilities');
+const { buildFields, parseFileName, uriDecodeFileName } = require('../lib/utilities');
 const uploadHelper = require('../helpers/uploadHelper');
 const { parseJsonArray } = require('../helpers/requestHelper');
 
@@ -19,6 +19,24 @@ const memoryUploadHandler = memHandler({}, 'dataset', 'sample.csv');
 memoryUploadHandler.dataHandler(Buffer.from('value'));
 memoryUploadHandler.complete();
 const expectedUploadHash = '2063c1608d6e0baf80249c42e2be5804';
+
+assert.deepStrictEqual(
+  buildFields(buildFields(null, 'notes', ''), 'notes', 'second'),
+  { notes: ['', 'second'] },
+  'repeated fields should retain an empty first value'
+);
+
+const prototypeNamedFields = buildFields(null, '__proto__', { safe: true });
+assert.strictEqual(
+  Object.getPrototypeOf(prototypeNamedFields),
+  Object.prototype,
+  'prototype-named fields should not change the result prototype'
+);
+assert.deepStrictEqual(
+  prototypeNamedFields.__proto__,
+  { safe: true },
+  'prototype-named fields should be stored as ordinary own properties'
+);
 
 assert.deepStrictEqual(
   parseJsonArray('["first-id","second-id"]'),
